@@ -3,7 +3,6 @@ import '../core/routing/game_router.dart';
 import 'dart:async';
 import 'package:puzzlebox/core/theme/neo.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lottie/lottie.dart';
 import '../core/providers/settings_provider.dart';
@@ -52,28 +51,6 @@ class _StreakScreenState extends ConsumerState<StreakScreen>
   late AnimationController _gradientController;
   late AnimationController _lottieController;
 
-  late AnimationController _card1Controller;
-  late AnimationController _card2Controller;
-  late AnimationController _card3Controller;
-  late AnimationController _card4Controller;
-  late AnimationController _card5Controller;
-  late AnimationController _flameDropController;
-
-  late Animation<Offset> _card1Slide;
-  late Animation<double> _card1Fade;
-  late Animation<Offset> _card2Slide;
-  late Animation<double> _card2Fade;
-  late Animation<Offset> _card3Slide;
-  late Animation<double> _card3Fade;
-  late Animation<Offset> _card4Slide;
-  late Animation<double> _card4Fade;
-  late Animation<Offset> _card5Slide;
-  late Animation<double> _card5Fade;
-  late Animation<Offset> _flameDropSlide;
-  late Animation<double> _flameDropFade;
-
-  final List<Timer> _entranceTimers = [];
-
   static const _rainbowPalettes = [
     (Color(0xFFFB923C), 6), // Neon Orange
     (Color(0xFFFACC15), 1), // Sunflower Yellow
@@ -99,108 +76,12 @@ class _StreakScreenState extends ConsumerState<StreakScreen>
       vsync: this,
       duration: const Duration(milliseconds: 2000),
     )..repeat();
-
-    _initStaggeredEntrance();
-  }
-
-  void _initStaggeredEntrance() {
-    const cardDuration = Duration(milliseconds: 480);
-    const curve = Curves.easeOutCubic;
-
-    _card1Controller = AnimationController(vsync: this, duration: cardDuration);
-    _card2Controller = AnimationController(vsync: this, duration: cardDuration);
-    _card3Controller = AnimationController(vsync: this, duration: cardDuration);
-    _card4Controller = AnimationController(vsync: this, duration: cardDuration);
-    _card5Controller = AnimationController(vsync: this, duration: cardDuration);
-    _flameDropController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 550),
-    );
-
-    Animation<Offset> makeSlide(AnimationController c) => Tween<Offset>(
-      begin: const Offset(0.0, 0.45),
-      end: Offset.zero,
-    ).animate(CurvedAnimation(parent: c, curve: curve));
-
-    Animation<double> makeFade(AnimationController c) => Tween<double>(
-      begin: 0.0,
-      end: 1.0,
-    ).animate(CurvedAnimation(parent: c, curve: Curves.easeOut));
-
-    _card1Slide = makeSlide(_card1Controller);
-    _card1Fade = makeFade(_card1Controller);
-    _card2Slide = makeSlide(_card2Controller);
-    _card2Fade = makeFade(_card2Controller);
-    _card3Slide = makeSlide(_card3Controller);
-    _card3Fade = makeFade(_card3Controller);
-    _card4Slide = makeSlide(_card4Controller);
-    _card4Fade = makeFade(_card4Controller);
-    _card5Slide = makeSlide(_card5Controller);
-    _card5Fade = makeFade(_card5Controller);
-
-    // Flame slides smoothly into position
-    _flameDropSlide =
-        Tween<Offset>(begin: const Offset(0.0, -1.2), end: Offset.zero).animate(
-          CurvedAnimation(
-            parent: _flameDropController,
-            curve: Curves.easeOutCubic,
-          ),
-        );
-
-    _flameDropFade = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: _flameDropController, curve: Curves.easeIn),
-    );
-
-    // Stagger sequence with thud vibration on arrival
-    void triggerImpact() {
-      if (!mounted) return;
-      final haptics = ref.read(settingsProvider).hapticsEnabled;
-      if (haptics) {
-        HapticFeedback.heavyImpact();
-      }
-    }
-
-    _entranceTimers.addAll([
-      Timer(const Duration(milliseconds: 80), () {
-        if (!mounted) return;
-        _card1Controller.forward().then((_) => triggerImpact());
-      }),
-      Timer(const Duration(milliseconds: 260), () {
-        if (!mounted) return;
-        _card2Controller.forward().then((_) => triggerImpact());
-      }),
-      Timer(const Duration(milliseconds: 440), () {
-        if (!mounted) return;
-        _card3Controller.forward().then((_) => triggerImpact());
-      }),
-      Timer(const Duration(milliseconds: 620), () {
-        if (!mounted) return;
-        _card4Controller.forward().then((_) => triggerImpact());
-      }),
-      Timer(const Duration(milliseconds: 800), () {
-        if (!mounted) return;
-        _card5Controller.forward().then((_) {
-          triggerImpact();
-          // After all 5 cards have finished coming into place, drop the flame down from top
-          _flameDropController.forward().then((_) => triggerImpact());
-        });
-      }),
-    ]);
   }
 
   @override
   void dispose() {
-    for (final timer in _entranceTimers) {
-      timer.cancel();
-    }
     _gradientController.dispose();
     _lottieController.dispose();
-    _card1Controller.dispose();
-    _card2Controller.dispose();
-    _card3Controller.dispose();
-    _card4Controller.dispose();
-    _card5Controller.dispose();
-    _flameDropController.dispose();
     super.dispose();
   }
 
@@ -331,12 +212,8 @@ class _StreakScreenState extends ConsumerState<StreakScreen>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // User's Hero Streak Card (Animated Entrance #1)
-                      FadeTransition(
-                        opacity: _card1Fade,
-                        child: SlideTransition(
-                          position: _card1Slide,
-                          child: AnimatedBuilder(
+                      // User's Hero Streak Card
+                      AnimatedBuilder(
                             animation: _gradientController,
                             builder: (context, child) {
                               Gradient gradient;
@@ -416,11 +293,7 @@ class _StreakScreenState extends ConsumerState<StreakScreen>
                                       bottom: -45,
                                       width: 240,
                                       height: 240,
-                                      child: FadeTransition(
-                                        opacity: _flameDropFade,
-                                        child: SlideTransition(
-                                          position: _flameDropSlide,
-                                          child: Stack(
+                                      child: Stack(
                                             children: [
                                               Opacity(
                                                 opacity:
@@ -443,9 +316,7 @@ class _StreakScreenState extends ConsumerState<StreakScreen>
                                                 ),
                                             ],
                                           ),
-                                        ),
                                       ),
-                                    ),
                                     Padding(
                                       padding: const EdgeInsets.symmetric(
                                         horizontal: 26,
@@ -505,17 +376,11 @@ class _StreakScreenState extends ConsumerState<StreakScreen>
                               );
                             },
                           ),
-                        ),
-                      ),
 
                       const SizedBox(height: 24),
 
-                      // Current Week 7 Days Card (Animated Entrance #2)
-                      FadeTransition(
-                        opacity: _card2Fade,
-                        child: SlideTransition(
-                          position: _card2Slide,
-                          child: Container(
+                      // Current Week 7 Days Card
+                      Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 16,
                               vertical: 20,
@@ -601,22 +466,16 @@ class _StreakScreenState extends ConsumerState<StreakScreen>
                                     );
                                   }),
                                 ),
-                                  ),
+                                ),
                                 ),
                               ],
                             ),
                           ),
-                        ),
-                      ),
 
                       const SizedBox(height: 20),
 
-                      // Stats Card (Animated Entrance #3)
-                      FadeTransition(
-                        opacity: _card3Fade,
-                        child: SlideTransition(
-                          position: _card3Slide,
-                          child: Container(
+                      // Stats Card
+                      Container(
                             padding: const EdgeInsets.all(18),
                             decoration: BoxDecoration(
                               color: cardBg,
@@ -648,8 +507,6 @@ class _StreakScreenState extends ConsumerState<StreakScreen>
                               ],
                             ),
                           ),
-                        ),
-                      ),
 
                       const SizedBox(height: 20),
 
@@ -661,12 +518,8 @@ class _StreakScreenState extends ConsumerState<StreakScreen>
                       ),
                       const SizedBox(height: 20),
 
-                      // Encouragement Message (Animated Entrance #4)
-                      FadeTransition(
-                        opacity: _card4Fade,
-                        child: SlideTransition(
-                          position: _card4Slide,
-                          child: Container(
+                      // Encouragement Message
+                      Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 18,
                               vertical: 14,
@@ -703,17 +556,11 @@ class _StreakScreenState extends ConsumerState<StreakScreen>
                               ],
                             ),
                           ),
-                        ),
-                      ),
 
                       const SizedBox(height: 20),
 
-                      // Full Calendar View with Next / Previous Month Navigation (Animated Entrance #5)
-                      FadeTransition(
-                        opacity: _card5Fade,
-                        child: SlideTransition(
-                          position: _card5Slide,
-                          child: _StreakCalendarView(
+                      // Full Calendar View with Next / Previous Month Navigation
+                      _StreakCalendarView(
                             month: _selectedMonth,
                             playDays: engagement.playDays,
                             accentColor: primaryAccent,
@@ -723,8 +570,6 @@ class _StreakScreenState extends ConsumerState<StreakScreen>
                             onPrev: _prevMonth,
                             onNext: _nextMonth,
                           ),
-                        ),
-                      ),
 
                       const SizedBox(height: 24),
                     ],
