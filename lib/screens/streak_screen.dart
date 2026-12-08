@@ -105,7 +105,7 @@ class _StreakScreenState extends ConsumerState<StreakScreen>
 
   void _initStaggeredEntrance() {
     const cardDuration = Duration(milliseconds: 480);
-    const curve = Curves.easeOutBack;
+    const curve = Curves.easeOutCubic;
 
     _card1Controller = AnimationController(vsync: this, duration: cardDuration);
     _card2Controller = AnimationController(vsync: this, duration: cardDuration);
@@ -138,12 +138,12 @@ class _StreakScreenState extends ConsumerState<StreakScreen>
     _card5Slide = makeSlide(_card5Controller);
     _card5Fade = makeFade(_card5Controller);
 
-    // Flame drops from above down into position with bounce
+    // Flame slides smoothly into position
     _flameDropSlide =
         Tween<Offset>(begin: const Offset(0.0, -1.2), end: Offset.zero).animate(
           CurvedAnimation(
             parent: _flameDropController,
-            curve: Curves.bounceOut,
+            curve: Curves.easeOutCubic,
           ),
         );
 
@@ -322,7 +322,6 @@ class _StreakScreenState extends ConsumerState<StreakScreen>
             // Content
             Expanded(
               child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 20,
                   vertical: 12,
@@ -1024,7 +1023,7 @@ class _WeekDayItemState extends State<_WeekDayItem>
 
     _slideAnimation =
         Tween<Offset>(begin: const Offset(-1.8, 0.0), end: Offset.zero).animate(
-          CurvedAnimation(parent: _slideController, curve: Curves.easeOutBack),
+          CurvedAnimation(parent: _slideController, curve: Curves.easeOutCubic),
         );
 
     _fadeAnimation = Tween<double>(
